@@ -68,7 +68,18 @@
     background: rgba(9,13,19,.86); border: 1px solid rgba(120,190,255,.18);
     backdrop-filter: blur(6px); font-size: 12px;
   }
-  #hud .hudtitle { font-size: 11px; color: #7fbde8; letter-spacing: 1px; margin-bottom: 8px; }
+  #hud .hudtitle {
+    display: flex; align-items: center; justify-content: space-between;
+    font-size: 11px; color: #7fbde8; letter-spacing: 1px; margin-bottom: 8px;
+  }
+  /* 右上角关闭按钮 */
+  #hudClose {
+    width: 18px; height: 18px; margin-left: 8px; padding: 0; flex: 0 0 auto;
+    border: 1px solid rgba(140,200,255,.22); border-radius: 4px;
+    background: rgba(255,255,255,.05); color: #8fa8bd;
+    font-size: 13px; line-height: 1; cursor: pointer;
+  }
+  #hudClose:hover { color: #ff8f8f; border-color: rgba(255,120,120,.5); background: rgba(255,90,90,.12); }
   #hud .r { display: flex; justify-content: space-between; padding: 2.5px 0; color: #9fb0c0; }
   #hud .r b { color: #ffe08a; font-variant-numeric: tabular-nums; }
   #hud .note {
@@ -202,6 +213,7 @@
     <label class="chk"><input type="checkbox" id="chkAxis" checked> 光学轴线</label>
     <label class="chk"><input type="checkbox" id="chkLabels" checked> 文字标签</label>
     <label class="chk"><input type="checkbox" id="chkPip" checked> 箱内摄像机小窗</label>
+    <label class="chk"><input type="checkbox" id="chkHud" checked> 显示实时数据</label>
   </section>
 
   <div class="tip">操作：按住拖拽旋转视角 · 滚轮或 ＋/－ 缩放 · 箱体前壁的蓝色滑钮可直接拖动，控制光屏位置</div>
@@ -209,7 +221,7 @@
 
 <!-- ================= 右上实时数据 ================= -->
 <div id="hud">
-  <div class="hudtitle">实时数据（按几何光学计算）</div>
+  <div class="hudtitle"><span>实时数据（按几何光学计算）</span><button id="hudClose" title="关闭实时数据" aria-label="关闭实时数据">×</button></div>
   <div class="r"><span>物距 u</span><b id="hudU">–</b></div>
   <div class="r"><span>像距 v</span><b id="hudV">–</b></div>
   <div class="r"><span>放大率 m = v/u</span><b id="hudM">–</b></div>
@@ -292,7 +304,7 @@ const I18N = {
     vOrbit: '外部自由视角', vShell: '盒子外观', vBoxcam: '箱内摄像机全屏',
     zoomOut: '－ 缩小', zoomIn: '＋ 放大',
     chkRays: '显示光路（直线传播）', chkCut: '开盒（半透明剖视）', chkAxis: '光学轴线',
-    chkLabels: '文字标签', chkPip: '箱内摄像机小窗',
+    chkLabels: '文字标签', chkPip: '箱内摄像机小窗', chkHud: '显示实时数据',
     tip: '操作：按住拖拽旋转视角 · 滚轮或 ＋/－ 缩放 · 箱体前壁的蓝色滑钮可直接拖动，控制光屏位置',
     hudTitle: '实时数据（按几何光学计算）',
     hudU: '物距 u', hudV: '像距 v', hudM: '放大率 m = v/u', hudH: '物高 h', hudHP: '像高 h′ = h·v/u',
@@ -325,6 +337,7 @@ const I18N = {
     zoomOut: '− Zoom Out', zoomIn: '+ Zoom In',
     chkRays: 'Show light rays (straight-line propagation)', chkCut: 'Open box (translucent cutaway)',
     chkAxis: 'Optical axis', chkLabels: 'Text labels', chkPip: 'Box camera inset',
+    chkHud: 'Show live data',
     tip: 'Controls: drag to orbit · scroll wheel or +/− to zoom · the blue knob on the front wall can be dragged to move the screen',
     hudTitle: 'LIVE DATA (GEOMETRIC OPTICS)',
     hudU: 'Object distance u', hudV: 'Image distance v', hudM: 'Magnification m = v/u', hudH: 'Object height h',
@@ -1262,6 +1275,14 @@ $('chkAxis').addEventListener('change', e => { S.showAxis = e.target.checked; ax
 $('chkLabels').addEventListener('change', e => { S.showLabels = e.target.checked; updateLabels(); markDirty(); });
 $('chkPip').addEventListener('change', e => { pipOn = e.target.checked; updatePipUI(); markDirty(); });
 
+// 实时数据面板：标题右侧的 × 关闭，左侧“显示实时数据”勾选项恢复显示
+function setHudVisible(on) {
+  $('hud').style.display = on ? '' : 'none';
+  $('chkHud').checked = on;
+}
+$('hudClose').addEventListener('click', () => setHudVisible(false));
+$('chkHud').addEventListener('change', e => setHudVisible(e.target.checked));
+
 function applyCutaway() {
   // 箱壁透明度由 setWalls 统一按“剖视 / 盒子外观 / 箱内拍摄”决定，这里只调棱线与标记
   edgeMat.opacity = S.cutaway ? 0.7 : 0.35;
@@ -1303,6 +1324,8 @@ function applyLang(lang) {
     langZhBtn.classList.toggle('on', LANG === 'zh');
     langEnBtn.classList.toggle('on', LANG === 'en');
   }
+  // 关闭按钮的悬浮提示随语言切换
+  $('hudClose').title = LANG === 'en' ? 'Hide live data' : '关闭实时数据';
   rebuildLabels();
   updateLabels();
   updateBoxCamera();
